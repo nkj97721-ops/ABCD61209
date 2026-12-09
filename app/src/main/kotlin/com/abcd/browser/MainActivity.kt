@@ -113,7 +113,8 @@ class MainActivity : Activity() {
             "AdGuard Base" to "https://filters.adtidy.org/extension/chromium/filters/2.txt",
             "AdGuard Tracking Protection" to "https://filters.adtidy.org/extension/chromium/filters/3.txt",
             "AdGuard Chinese" to "https://filters.adtidy.org/extension/chromium/filters/224.txt",
-            "AdGuard Annoyances" to "https://filters.adtidy.org/extension/chromium/filters/14.txt"
+            "AdGuard Annoyances" to "https://filters.adtidy.org/extension/chromium/filters/14.txt",
+            "uBlock Anti-Adblock" to "https://ublocko.github.io/uBO-Filters/uF.txt"
         )
         subscriptions.forEach { (name, url) ->
             val filter = adFilter.viewModel.addFilter(name, url)
