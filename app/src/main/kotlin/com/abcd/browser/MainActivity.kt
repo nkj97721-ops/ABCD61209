@@ -200,8 +200,9 @@ class MainActivity : Activity() {
         val tabsButton = makeButton("表") { showTabsDialog() }
         val newButton = makeButton("新") { createTab() }
         val shareButton = makeButton("分") { shareCurrentPage() }
+        val shieldButton = makeButton("盾") { showAdBlockDialog() }
 
-        listOf(findButton, tabsButton, newButton, shareButton).forEachIndexed { index, button ->
+        listOf(findButton, tabsButton, newButton, shareButton, shieldButton).forEachIndexed { index, button ->
             val params = LinearLayout.LayoutParams(0, dp(44), 1f)
             if (index > 0) params.marginStart = dp(6)
             bottomBar.addView(button, params)
@@ -761,6 +762,34 @@ class MainActivity : Activity() {
 
     private fun showTabsDialogIfAny() {
         if (tabs.isNotEmpty()) showTabsDialog()
+    }
+
+    private fun showAdBlockDialog() {
+        val viewModel = adFilter.viewModel
+        val enabled = viewModel.isEnabled.value == true
+        val filters = viewModel.filters.value?.values?.toList().orEmpty()
+        val enabledCount = filters.count { it.isEnabled && it.hasDownloaded() }
+        val downloadedCount = filters.count { it.hasDownloaded() }
+        val summary = buildString {
+            append(if (enabled) "广告拦截：已开启" else "广告拦截：已关闭")
+            append("\\n已启用规则集：$enabledCount / ${filters.size}")
+            append("\\n已下载规则集：$downloadedCount / ${filters.size}")
+            append("\\n\\n过滤规则仅在本机处理；首次下载和更新需要网络。")
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("ABCD Shield")
+            .setMessage(summary)
+            .setPositiveButton(if (enabled) "关闭拦截" else "开启拦截") { _, _ ->
+                viewModel.isEnabled.value = !enabled
+                toast(if (enabled) "广告拦截已关闭" else "广告拦截已开启")
+            }
+            .setNeutralButton("更新规则") { _, _ ->
+                filters.forEach { viewModel.download(it.id) }
+                toast("已开始更新过滤规则")
+            }
+            .setNegativeButton("完成", null)
+            .show()
     }
 
     private fun showFindDialog() {
