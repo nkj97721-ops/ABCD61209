@@ -36,4 +36,4 @@ The release build enables R8 shrinking and resource shrinking. The APK is config
 
 The app uses the Android System WebView already provided by the device. It does not package Chromium or another browser engine. Browser chrome and injected webpage styles use pure black backgrounds and white text; images and video are left intact. A minimal JNI marker library plus the arm64-v8a ABI filter makes the APK ARM64-only.
 
-The GitHub Actions workflow installs the Android 15 SDK, NDK, and CMake, then builds debug and release APKs. Download them from the workflow run's **Artifacts** section.
+The GitHub Actions workflow installs the Android 15 SDK, NDK, and CMake, then builds debug and release APKs. The release APK is minified and signed with the CI-generated Android debug key for personal sideload testing; it is not a production signing key, and a later CI build may not be able to update an existing install. Replace the release signing configuration with your own private key before publishing. Download both APKs from the workflow run's **Artifacts** section.
