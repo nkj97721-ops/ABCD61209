@@ -199,7 +199,13 @@ class MainActivity : Activity() {
         )
         root.addView(bottomBar)
 
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+            view.setPadding(dp(8), bars.top + dp(6), dp(8), bars.bottom + dp(6))
+            insets
+        }
         setContentView(root)
+        root.requestApplyInsets()
     }
 
     private fun buildHomeView(): View {
@@ -433,9 +439,6 @@ class MainActivity : Activity() {
             allowContentAccess = false
             cacheMode = WebSettings.LOAD_DEFAULT
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            if (Build.VERSION.SDK_INT >= 33) {
-                algorithmicDarkeningAllowed = true
-            }
             if (Build.VERSION.SDK_INT >= 26) {
                 safeBrowsingEnabled = true
             }
@@ -507,12 +510,11 @@ class MainActivity : Activity() {
                 override fun onDown(e: MotionEvent): Boolean = true
 
                 override fun onFling(
-                    e1: MotionEvent?,
-                    e2: MotionEvent?,
+                    e1: MotionEvent,
+                    e2: MotionEvent,
                     velocityX: Float,
                     velocityY: Float
                 ): Boolean {
-                    if (e1 == null || e2 == null) return false
                     val dx = e2.x - e1.x
                     val dy = e2.y - e1.y
                     if (abs(dx) > dp(90) && abs(dx) > abs(dy) * 1.25f) {
@@ -706,8 +708,7 @@ class MainActivity : Activity() {
             scroll,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f
+                dp(320)
             )
         )
 
@@ -737,7 +738,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             setHintTextColor(0xFF888888.toInt())
             hint = "输入要查找的文字"
-            singleLine = true
+            setSingleLine(true)
             inputType = InputType.TYPE_CLASS_TEXT
             background = outlinedBackground(3)
             setPadding(dp(10), dp(8), dp(10), dp(8))
