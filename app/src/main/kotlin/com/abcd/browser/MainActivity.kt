@@ -467,10 +467,14 @@ class MainActivity : Activity() {
                 tab.url = url
                 tab.title = view.title?.takeIf { it.isNotBlank() } ?: bookmarkLabel(url)
                 view.evaluateJavascript(
-                    "(function(){try{document.documentElement.style.colorScheme='dark';" +
-                        "var m=document.querySelector('meta[name="color-scheme"]');" +
-                        "if(!m){m=document.createElement('meta');m.name='color-scheme';" +
-                        "m.content='dark';document.head&&document.head.appendChild(m);}" +
+                    "(function(){try{" +
+                        "var s=document.getElementById('abcd-force-black');" +
+                        "if(!s){s=document.createElement('style');s.id='abcd-force-black';" +
+                        "s.textContent=':root,html,body{color-scheme:dark!important;background:#000!important;color:#fff!important}'+" +
+                        "'body,body *:not(img):not(video):not(canvas):not(svg):not(path):not(iframe){background-color:#000!important;color:#fff!important;border-color:#fff!important;outline-color:#fff!important;box-shadow:none!important}'+" +
+                        "'img,video,canvas,svg,iframe{background-color:transparent!important}';" +
+                        "document.documentElement.appendChild(s);}" +
+                        "document.documentElement.style.colorScheme='dark';" +
                         "}catch(e){}})();",
                     null
                 )
