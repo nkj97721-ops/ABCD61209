@@ -772,9 +772,9 @@ class MainActivity : Activity() {
         val downloadedCount = filters.count { it.hasDownloaded() }
         val summary = buildString {
             append(if (enabled) "广告拦截：已开启" else "广告拦截：已关闭")
-            append("\\n已启用规则集：$enabledCount / ${filters.size}")
-            append("\\n已下载规则集：$downloadedCount / ${filters.size}")
-            append("\\n\\n过滤规则仅在本机处理；首次下载和更新需要网络。")
+            append("\n已启用规则集：$enabledCount / ${filters.size}")
+            append("\n已下载规则集：$downloadedCount / ${filters.size}")
+            append("\n\\n过滤规则仅在本机处理；首次下载和更新需要网络。")
         }
 
         AlertDialog.Builder(this)
