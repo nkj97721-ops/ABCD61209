@@ -73,5 +73,5 @@ android {
 
 dependencies {
     // Native EasyList/AdGuard-compatible WebView filtering engine (LGPL-2.1).
-    implementation("com.github.Edsuns.AdblockAndroid:ad-filter:1.0")
+    implementation("com.github.Edsuns.AdblockAndroid:ad-filter:master-SNAPSHOT")
 }
