@@ -30,6 +30,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import io.github.edsuns.adfilter.AdFilter
 import android.net.http.SslError
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -72,6 +73,7 @@ class MainActivity : Activity() {
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private lateinit var adFilter: AdFilter
 
     private val defaultBookmarks = listOf(
         "https://google.com",
@@ -94,9 +96,29 @@ class MainActivity : Activity() {
             window.isStatusBarContrastEnforced = false
         }
 
+        adFilter = AdFilter.create(applicationContext)
+        installDefaultAdFilters()
         bookmarks = loadBookmarks()
         buildInterface()
         createTab()
+    }
+
+    private fun installDefaultAdFilters() {
+        if (adFilter.hasInstallation) return
+
+        // Lists are downloaded once and then updated by the engine's WorkManager jobs.
+        val subscriptions = listOf(
+            "EasyList" to "https://easylist.to/easylist/easylist.txt",
+            "EasyPrivacy" to "https://easylist.to/easylist/easyprivacy.txt",
+            "AdGuard Base" to "https://filters.adtidy.org/extension/chromium/filters/2.txt",
+            "AdGuard Tracking Protection" to "https://filters.adtidy.org/extension/chromium/filters/3.txt",
+            "AdGuard Chinese" to "https://filters.adtidy.org/extension/chromium/filters/224.txt",
+            "AdGuard Annoyances" to "https://filters.adtidy.org/extension/chromium/filters/14.txt"
+        )
+        subscriptions.forEach { (name, url) ->
+            val filter = adFilter.viewModel.addFilter(name, url)
+            adFilter.viewModel.download(filter.id)
+        }
     }
 
     private fun buildInterface() {
@@ -427,6 +449,7 @@ class MainActivity : Activity() {
 
     private fun configureWebView(tab: BrowserTab) {
         val webView = tab.webView
+        adFilter.setupWebView(webView)
         webView.setBackgroundColor(Color.BLACK)
 
         webView.settings.apply {
@@ -446,6 +469,17 @@ class MainActivity : Activity() {
 
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView,
+                request: WebResourceRequest
+            ): android.webkit.WebResourceResponse? {
+                return try {
+                    adFilter.shouldIntercept(view, request).resourceResponse
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
             override fun shouldOverrideUrlLoading(
                 view: WebView,
                 request: WebResourceRequest
@@ -465,6 +499,7 @@ class MainActivity : Activity() {
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                adFilter.performScript(view, url)
                 tab.url = url
                 if (currentTab() === tab) {
                     addressBar.setText(url)
