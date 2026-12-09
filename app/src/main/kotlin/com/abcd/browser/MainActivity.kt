@@ -510,13 +510,14 @@ class MainActivity : Activity() {
                 override fun onDown(e: MotionEvent): Boolean = true
 
                 override fun onFling(
-                    e1: MotionEvent,
+                    e1: MotionEvent?,
                     e2: MotionEvent,
                     velocityX: Float,
                     velocityY: Float
                 ): Boolean {
-                    val dx = e2.x - e1.x
-                    val dy = e2.y - e1.y
+                    val start = e1 ?: return false
+                    val dx = e2.x - start.x
+                    val dy = e2.y - start.y
                     if (abs(dx) > dp(90) && abs(dx) > abs(dy) * 1.25f) {
                         switchTabByOffset(if (dx < 0) 1 else -1)
                         return true
