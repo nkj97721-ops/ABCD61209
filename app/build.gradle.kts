@@ -31,6 +31,9 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            // Convenience signing for personal sideload testing only.
+            // Replace with your own private release key before publishing.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
