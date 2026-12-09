@@ -8,7 +8,7 @@ A minimal Android 15 browser built on the Android System WebView.
 - arm64-v8a only
 - Native Android UI; uses the system WebView engine
 - A tiny JNI marker library locks the APK to arm64-v8a; no browser engine is bundled
-- No third-party runtime libraries
+- Native ad-filter runtime based on Edsuns/AdblockAndroid (LGPL-2.1); filter lists are downloaded separately
 
 ## Features
 
@@ -21,6 +21,7 @@ A minimal Android 15 browser built on the Android System WebView.
 - Find in page, share, refresh, and new tab
 - Long-press page context menu: open link in new tab/background tab, share, save image, Google Lens image search
 - Saves downloaded images to the Android media gallery
+- ABCD Shield: native ad filtering engine with EasyList, EasyPrivacy, AdGuard Base, Tracking Protection, Chinese and Annoyances subscriptions; in-app enable/disable and manual rule updates
 
 ## Build
 
@@ -34,6 +35,6 @@ The release build enables R8 shrinking and resource shrinking. The APK is config
 
 ## Notes
 
-The app uses the Android System WebView already provided by the device. It does not package Chromium or another browser engine. Browser chrome and injected webpage styles use pure black backgrounds and white text; images and video are left intact. A minimal JNI marker library plus the arm64-v8a ABI filter makes the APK ARM64-only.
+ABCD Shield uses the AdblockAndroid native filtering engine with EasyList/AdGuard-compatible network rules, cosmetic element hiding and scriptlet support. Filter subscriptions are downloaded to app-private storage and can be toggled or updated from the shield button. WebView platform limitations still apply: this is not a full browser extension API and cannot guarantee identical coverage to uBlock Origin. The app uses the Android System WebView already provided by the device. It does not package Chromium or another browser engine. Browser chrome and injected webpage styles use pure black backgrounds and white text; images and video are left intact. A minimal JNI marker library plus the arm64-v8a ABI filter makes the APK ARM64-only.
 
 The GitHub Actions workflow installs the Android 15 SDK, NDK, and CMake, then builds debug and release APKs. The release APK is minified and signed with the CI-generated Android debug key for personal sideload testing; it is not a production signing key, and a later CI build may not be able to update an existing install. Replace the release signing configuration with your own private key before publishing. Download both APKs from the workflow run's **Artifacts** section.
