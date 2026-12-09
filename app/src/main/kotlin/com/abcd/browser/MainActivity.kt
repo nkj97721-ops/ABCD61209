@@ -524,6 +524,9 @@ class MainActivity : Activity() {
                         "}catch(e){}})();",
                     null
                 )
+                if (preferences.getBoolean("anti_adblock_repair", true)) {
+                    view.evaluateJavascript(antiAdblockRepairScript(), null)
+                }
                 if (currentTab() === tab) {
                     addressBar.setText(url)
                     addressBar.setSelection(addressBar.text.length)
@@ -765,22 +768,90 @@ class MainActivity : Activity() {
         if (tabs.isNotEmpty()) showTabsDialog()
     }
 
+    /**
+     * Removes common anti-adblock blocking layers from the visible page.
+     * Does not fabricate ad impressions, clicks, or ad-network callbacks.
+     */
+    private fun antiAdblockRepairScript(): String = """
+        (function() {
+          if (window.__abcdAntiAdblockRepairInstalled) return;
+          window.__abcdAntiAdblockRepairInstalled = true;
+          const signals = [
+            'disable your ad blocker', 'disable adblock', 'ad blocker detected',
+            'adblock detected', 'please disable your ad blocker',
+            '广告拦截', '请关闭广告拦截', '检测到广告拦截', '关闭广告屏蔽'
+          ];
+          const visible = el => {
+            const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+            return r.width > innerWidth * 0.45 && r.height > innerHeight * 0.12 &&
+              s.display !== 'none' && s.visibility !== 'hidden' &&
+              Number(s.opacity || 1) > 0.05 && (s.position === 'fixed' || s.position === 'sticky');
+          };
+          const repair = () => {
+            try {
+              document.querySelectorAll('body *').forEach(el => {
+                if (!el || el.children.length > 8 || !visible(el)) return;
+                const text = (el.innerText || el.getAttribute('aria-label') || '').toLowerCase();
+                if (!text || text.length > 1200 || !signals.some(word => text.includes(word))) return;
+                const r = el.getBoundingClientRect();
+                if (r.width * r.height < innerWidth * innerHeight * 0.06) return;
+                el.style.setProperty('display', 'none', 'important');
+                el.setAttribute('data-abcd-antiadblock-hidden', '1');
+                document.documentElement.style.setProperty('overflow', 'auto', 'important');
+                if (document.body) document.body.style.setProperty('overflow', 'auto', 'important');
+              });
+            } catch (_) {}
+          };
+          repair();
+          const observer = new MutationObserver(repair);
+          observer.observe(document.documentElement, {subtree:true, childList:true, attributes:true});
+          window.setTimeout(() => { try { observer.disconnect(); } catch (_) {} }, 12000);
+        })();
+    """.trimIndent()
+
     private fun showAdBlockDialog() {
         val viewModel = adFilter.viewModel
         val enabled = viewModel.isEnabled.value == true
         val filters = viewModel.filters.value?.values?.toList().orEmpty()
         val enabledCount = filters.count { it.isEnabled && it.hasDownloaded() }
         val downloadedCount = filters.count { it.hasDownloaded() }
+        val repairEnabled = preferences.getBoolean("anti_adblock_repair", true)
         val summary = buildString {
             append(if (enabled) "广告拦截：已开启" else "广告拦截：已关闭")
             append("\n已启用规则集：$enabledCount / ${filters.size}")
             append("\n已下载规则集：$downloadedCount / ${filters.size}")
-            append("\n\\n过滤规则仅在本机处理；首次下载和更新需要网络。")
+            append("\n\n反广告拦截修复：${if (repairEnabled) "已开启" else "已关闭"}")
+            append("\n仅清理常见反拦截遮罩并尝试恢复页面；不会伪造广告展示、点击或计费回调。")
         }
-
+        val repairSwitch = android.widget.CheckBox(this).apply {
+            text = "自动清理常见反广告拦截遮罩"
+            setTextColor(Color.WHITE)
+            isChecked = repairEnabled
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            setOnCheckedChangeListener { _, checked ->
+                preferences.edit().putBoolean("anti_adblock_repair", checked).apply()
+                currentTab()?.let { tab ->
+                    if (checked && tab.url.isNotBlank()) {
+                        tab.webView.evaluateJavascript(antiAdblockRepairScript(), null)
+                    }
+                }
+                toast(if (checked) "反广告拦截修复已开启" else "反广告拦截修复已关闭")
+            }
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            addView(TextView(this@MainActivity).apply {
+                text = summary
+                setTextColor(Color.WHITE)
+                textSize = 14f
+                setPadding(dp(16), dp(8), dp(16), dp(4))
+            })
+            addView(repairSwitch)
+        }
         AlertDialog.Builder(this)
             .setTitle("ABCD Shield")
-            .setMessage(summary)
+            .setView(content)
             .setPositiveButton(if (enabled) "关闭拦截" else "开启拦截") { _, _ ->
                 viewModel.isEnabled.value = !enabled
                 toast(if (enabled) "广告拦截已关闭" else "广告拦截已开启")
