@@ -48,6 +48,12 @@ import kotlin.math.abs
 
 class MainActivity : Activity() {
 
+    companion object {
+        init {
+            System.loadLibrary("abcdabi")
+        }
+    }
+
     private data class BrowserTab(
         val webView: WebView,
         var url: String = "",
