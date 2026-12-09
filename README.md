@@ -7,6 +7,7 @@ A minimal Android 15 browser built on the Android System WebView.
 - Android 15 (API 35) and newer; minSdk 35
 - arm64-v8a only
 - Native Android UI; uses the system WebView engine
+- A tiny JNI marker library locks the APK to arm64-v8a; no browser engine is bundled
 - No third-party runtime libraries
 
 ## Features
@@ -33,4 +34,6 @@ The release build enables R8 shrinking and resource shrinking. The APK is config
 
 ## Notes
 
-The app uses the Android System WebView already provided by the device. It does not package Chromium or another browser engine. Page darkening depends on the installed System WebView and site behavior; browser chrome itself is always pure black with white text.
+The app uses the Android System WebView already provided by the device. It does not package Chromium or another browser engine. Browser chrome and injected webpage styles use pure black backgrounds and white text; images and video are left intact. A minimal JNI marker library plus the arm64-v8a ABI filter makes the APK ARM64-only.
+
+The GitHub Actions workflow installs the Android 15 SDK, NDK, and CMake, then builds debug and release APKs. Download them from the workflow run's **Artifacts** section.
