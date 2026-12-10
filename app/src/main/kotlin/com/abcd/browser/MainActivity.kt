@@ -512,21 +512,8 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 tab.url = url
                 tab.title = view.title?.takeIf { it.isNotBlank() } ?: bookmarkLabel(url)
-                view.evaluateJavascript(
-                    "(function(){try{" +
-                        "var s=document.getElementById('abcd-force-black');" +
-                        "if(!s){s=document.createElement('style');s.id='abcd-force-black';" +
-                        "s.textContent=':root,html,body{color-scheme:dark!important;background:#000!important;color:#fff!important}'+" +
-                        "'body,body *:not(img):not(video):not(canvas):not(svg):not(path):not(iframe){background-color:#000!important;color:#fff!important;border-color:#fff!important;outline-color:#fff!important;box-shadow:none!important}'+" +
-                        "'img,video,canvas,svg,iframe{background-color:transparent!important}';" +
-                        "document.documentElement.appendChild(s);}" +
-                        "document.documentElement.style.colorScheme='dark';" +
-                        "}catch(e){}})();",
-                    null
-                )
-                if (preferences.getBoolean("anti_adblock_repair", true)) {
-                    view.evaluateJavascript(antiAdblockRepairScript(), null)
-                }
+                // Anti-adblock repair is always enabled for loaded pages.
+                view.evaluateJavascript(antiAdblockRepairScript(), null)
                 if (currentTab() === tab) {
                     addressBar.setText(url)
                     addressBar.setSelection(addressBar.text.length)
@@ -815,43 +802,17 @@ class MainActivity : Activity() {
         val filters = viewModel.filters.value?.values?.toList().orEmpty()
         val enabledCount = filters.count { it.isEnabled && it.hasDownloaded() }
         val downloadedCount = filters.count { it.hasDownloaded() }
-        val repairEnabled = preferences.getBoolean("anti_adblock_repair", true)
         val summary = buildString {
             append(if (enabled) "广告拦截：已开启" else "广告拦截：已关闭")
-            append("\n已启用规则集：$enabledCount / ${filters.size}")
-            append("\n已下载规则集：$downloadedCount / ${filters.size}")
-            append("\n\n反广告拦截修复：${if (repairEnabled) "已开启" else "已关闭"}")
-            append("\n仅清理常见反拦截遮罩并尝试恢复页面；不会伪造广告展示、点击或计费回调。")
+            append("\\n已启用规则集：$enabledCount / ${filters.size}")
+            append("\\n已下载规则集：$downloadedCount / ${filters.size}")
+            append("\\n\\n反广告拦截修复：默认开启")
+            append("\\n自动清理常见反广告拦截遮罩并尝试恢复页面。不会伪造广告展示、点击或计费回调。")
         }
-        val repairSwitch = android.widget.CheckBox(this).apply {
-            text = "自动清理常见反广告拦截遮罩"
-            setTextColor(Color.WHITE)
-            isChecked = repairEnabled
-            setPadding(dp(20), dp(8), dp(20), dp(8))
-            setOnCheckedChangeListener { _, checked ->
-                preferences.edit().putBoolean("anti_adblock_repair", checked).apply()
-                currentTab()?.let { tab ->
-                    if (checked && tab.url.isNotBlank()) {
-                        tab.webView.evaluateJavascript(antiAdblockRepairScript(), null)
-                    }
-                }
-                toast(if (checked) "反广告拦截修复已开启" else "反广告拦截修复已关闭")
-            }
-        }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            addView(TextView(this@MainActivity).apply {
-                text = summary
-                setTextColor(Color.WHITE)
-                textSize = 14f
-                setPadding(dp(16), dp(8), dp(16), dp(4))
-            })
-            addView(repairSwitch)
-        }
+
         AlertDialog.Builder(this)
             .setTitle("ABCD Shield")
-            .setView(content)
+            .setMessage(summary)
             .setPositiveButton(if (enabled) "关闭拦截" else "开启拦截") { _, _ ->
                 viewModel.isEnabled.value = !enabled
                 toast(if (enabled) "广告拦截已关闭" else "广告拦截已开启")
