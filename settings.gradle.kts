@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven(url = "https://artifactory.appodeal.com/appodeal-public/")
+        maven(url = "https://verve.jfrog.io/artifactory/verve-gradle-release/")
         maven(url = "https://jitpack.io")
     }
 }
